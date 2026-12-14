@@ -88,11 +88,11 @@ describe('C08 channel security boundaries', () => {
       'utf8',
     );
     expect(contract).not.toMatch(/findChannelById\(/u);
-    expect(contract.match(/findChannelByProviderExternalRef\(/gu)).toHaveLength(1);
+    expect(contract).not.toContain('findChannelByProviderExternalRef');
     expect(contract.match(/workspaceId: WorkspaceId/gu)).toHaveLength(3);
     expect(contract).toMatch(/insertChannel\(channel: Channel\)/u);
     expect(postgres).toMatch(/\.where\('workspace_id', '=', workspaceId\)/gu);
-    expect(postgres.match(/findChannelByProviderExternalRef\(/gu)).toHaveLength(1);
+    expect(postgres).not.toContain('findChannelByProviderExternalRef');
     expect(postgres).not.toMatch(/deleteFrom/u);
   });
 

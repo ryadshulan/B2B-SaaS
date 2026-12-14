@@ -40,12 +40,7 @@ Every public ID lookup, list, and update contract requires explicit trusted `wor
 provider keys, and external references supplied by a client never establish workspace access. A known
 channel UUID from another workspace and a nonexistent UUID have the same `channel_not_found` behavior.
 
-The sole deliberate global lookup is `findChannelByProviderExternalRef`, consumed by the internal
-`resolveProviderRoute` service method. It exists only for future provider-routing infrastructure. It is
-not authorization, is not called by an API controller, and derives the owning workspace only from the
-server-owned database mapping. It returns a matching disabled channel too; future webhook intake must
-explicitly accept or drop based on status. Unknown identities remain domain-level misses. External
-references are not written to normal structured logs.
+The ingress-only subpath `@customer-ops/channels/provider-routing` returns channelId, workspaceId and status for a provider identity. Disabled channels retain their mapping. The result grants no workspace permissions. Identity binding updates pending channels atomically.
 
 ## Public API and RBAC
 

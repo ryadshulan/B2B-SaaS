@@ -3,7 +3,6 @@ import type {
   Channel,
   ChannelExternalRef,
   ChannelId,
-  ChannelProviderKey,
   ChannelStatus,
 } from '../types';
 
@@ -25,10 +24,5 @@ export interface ChannelRepository {
     workspaceId: WorkspaceId,
     channelId: ChannelId,
     update: ChannelUpdate,
-  ): Promise<Channel | undefined>;
-  /** Internal provider-routing lookup only. This global resolver is never authorization. */
-  findChannelByProviderExternalRef(
-    providerKey: ChannelProviderKey,
-    externalRef: ChannelExternalRef,
   ): Promise<Channel | undefined>;
 }

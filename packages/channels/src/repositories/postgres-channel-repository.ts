@@ -99,7 +99,11 @@ class PostgresChannelRepository implements ChannelRepository {
       .where('id', '=', channelId);
 
     // Identity binding is set-once. This predicate prevents concurrent silent replacement.
-    if (externalRef !== undefined) query = query.where('external_ref', 'is', null);
+    if (externalRef !== undefined) {
+      query = query.where('status', '=', 'pending').where((eb) =>
+        eb.or([eb('external_ref', 'is', null), eb('external_ref', '=', externalRef)]),
+      );
+    }
 
     try {
       const row = await query.returningAll().executeTakeFirst();
@@ -112,19 +116,6 @@ class PostgresChannelRepository implements ChannelRepository {
     }
   }
 
-  /** Internal provider-routing lookup only. It does not establish workspace authorization. */
-  async findChannelByProviderExternalRef(
-    providerKey: ChannelProviderKey,
-    externalRef: ChannelExternalRef,
-  ): Promise<Channel | undefined> {
-    const row = await this.executor
-      .selectFrom('channels')
-      .selectAll()
-      .where('provider_key', '=', providerKey)
-      .where('external_ref', '=', externalRef)
-      .executeTakeFirst();
-    return row === undefined ? undefined : toChannel(row);
-  }
 }
 
 export function createPostgresChannelRepository<Schema extends ChannelsDatabaseSchema>(

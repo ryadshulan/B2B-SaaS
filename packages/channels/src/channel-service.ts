@@ -82,13 +82,6 @@ export class ChannelService {
         throw new ChannelError('channel_external_identity_already_bound');
       }
       if (existing.status === 'active') return existing;
-      const activated = await this.options.repository.updateChannelWithinWorkspace(
-        workspaceId,
-        channelId,
-        { status: 'active', updatedAt: this.now() },
-      );
-      if (activated === undefined) throw new ChannelError('channel_not_found');
-      return activated;
     }
 
     try {
@@ -112,6 +105,7 @@ export class ChannelService {
       channelId,
     );
     if (concurrent === undefined) throw new ChannelError('channel_not_found');
+    if (concurrent.status === 'disabled') throw new ChannelError('channel_invalid_state');
     if (concurrent.externalRef === externalRef && concurrent.status === 'active') return concurrent;
     if (concurrent.externalRef !== null) {
       throw new ChannelError('channel_external_identity_already_bound');
@@ -147,16 +141,6 @@ export class ChannelService {
     return active;
   }
 
-  /**
-   * Internal provider-routing resolution only. It is global by design, returns the stored owning
-   * workspace from PostgreSQL, includes disabled mappings, and must never authorize workspace access.
-   */
-  resolveProviderRoute(providerKey: unknown, externalRef: unknown): Promise<Channel | undefined> {
-    return this.options.repository.findChannelByProviderExternalRef(
-      validateChannelProviderKey(providerKey),
-      validateChannelExternalRef(externalRef),
-    );
-  }
 }
 
 export function createPostgresChannelService<Schema>(

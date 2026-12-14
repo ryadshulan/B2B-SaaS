@@ -46,9 +46,6 @@ function fixture() {
           }),
         ),
       ),
-    findChannelByProviderExternalRef: vi
-      .fn<ChannelRepository['findChannelByProviderExternalRef']>()
-      .mockResolvedValue(undefined),
   };
   const repository: ChannelRepository = mocks;
   const service = new ChannelService({
@@ -172,20 +169,12 @@ describe('ChannelService', () => {
     ).rejects.toStrictEqual(new ChannelError('channel_invalid_state'));
   });
 
-  it('uses the explicitly global internal provider resolver and returns disabled mappings', async () => {
+  it('rejects binding when disable wins the conditional update', async () => {
     const { mocks, service } = fixture();
-    const disabled = channel({ externalRef, status: 'disabled' });
-    mocks.findChannelByProviderExternalRef.mockResolvedValue(disabled);
-    await expect(service.resolveProviderRoute(' test_provider ', ' External-AbC ')).resolves.toBe(
-      disabled,
-    );
-    expect(mocks.findChannelByProviderExternalRef).toHaveBeenCalledWith(
-      'test_provider',
-      'External-AbC',
-    );
-    mocks.findChannelByProviderExternalRef.mockResolvedValueOnce(undefined);
-    await expect(
-      service.resolveProviderRoute('test_provider', 'Unknown-Ref'),
-    ).resolves.toBeUndefined();
+    mocks.findChannelWithinWorkspace.mockResolvedValueOnce(channel())
+      .mockResolvedValueOnce(channel({ status: 'disabled', externalRef }));
+    mocks.updateChannelWithinWorkspace.mockResolvedValueOnce(undefined);
+    await expect(service.bindExternalIdentity(workspaceId, channelId, { externalRef }))
+      .rejects.toMatchObject({ code: 'channel_invalid_state' });
   });
 });

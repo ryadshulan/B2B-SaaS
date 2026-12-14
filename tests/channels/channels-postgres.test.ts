@@ -1,8 +1,10 @@
+import { resolveProviderRoute } from '@customer-ops/channels/provider-routing';
 import { randomUUID } from 'node:crypto';
 import type { AccessDatabaseSchema } from '@customer-ops/access';
 import type { AuthDatabaseSchema } from '@customer-ops/auth';
 import {
   ChannelError,
+  ChannelService,
   createPostgresChannelRepository,
   createPostgresChannelService,
   type Channel,
@@ -399,14 +401,41 @@ describe('PostgreSQL provider-neutral channels foundation', () => {
     });
     await service.bindExternalIdentity(workspace.id, pending.id, { externalRef: identity });
     await service.disableChannel(workspace.id, pending.id);
-    await expect(service.resolveProviderRoute('mock.provider', identity)).resolves.toMatchObject({
-      id: pending.id,
+    await expect(resolveProviderRoute(database, 'mock.provider', identity)).resolves.toStrictEqual({
+      channelId: pending.id,
       workspaceId: workspace.id,
       status: 'disabled',
     });
     await expect(
-      service.resolveProviderRoute('mock.provider', `Unknown-${randomUUID()}`),
+      resolveProviderRoute(database, 'mock.provider', `Unknown-${randomUUID()}`),
     ).resolves.toBeUndefined();
+  });
+
+  it('rejects a bind whose scoped read precedes a committed disable', async () => {
+    const { workspace } = await createTenant();
+    const service = createPostgresChannelService(database);
+    const channel = await service.createPendingChannel(workspace.id, {
+      providerKey: 'mock.provider',
+      displayName: 'Lifecycle ordering',
+    });
+    const paused: ChannelRepository = {
+      insertChannel: (c) => repository.insertChannel(c),
+      listChannelsWithinWorkspace: (w) => repository.listChannelsWithinWorkspace(w),
+      findChannelWithinWorkspace: (w, c) => repository.findChannelWithinWorkspace(w, c),
+      updateChannelWithinWorkspace: async (w, c, update) => {
+        await service.disableChannel(w, c);
+        return repository.updateChannelWithinWorkspace(w, c, update);
+      },
+    };
+    await expect(
+      new ChannelService({ repository: paused }).bindExternalIdentity(workspace.id, channel.id, {
+        externalRef: 'test-race',
+      }),
+    ).rejects.toMatchObject({ code: 'channel_invalid_state' });
+    await expect(service.getChannel(workspace.id, channel.id)).resolves.toMatchObject({
+      status: 'disabled',
+      externalRef: null,
+    });
   });
 
   it('settles concurrent cross-workspace claims in PostgreSQL with exactly one safe conflict', async () => {

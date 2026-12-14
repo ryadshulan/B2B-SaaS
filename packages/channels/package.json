@@ -6,6 +6,10 @@
     ".": {
       "types": "./src/index.ts",
       "default": "./dist/index.js"
+    },
+    "./provider-routing": {
+      "types": "./src/provider-routing.ts",
+      "default": "./dist/provider-routing.js"
     }
   },
   "scripts": {
