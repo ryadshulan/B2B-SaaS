@@ -16,5 +16,6 @@ export default tseslint.config(
     },
     rules: { '@typescript-eslint/consistent-type-imports': 'error' }
   },
+  { files: ['infra/scripts/*.mjs'], extends: [tseslint.configs.disableTypeChecked], languageOptions: { globals: globals.node } },
   { files: ['*.config.{js,mjs,ts}'], extends: [tseslint.configs.disableTypeChecked] }
 );

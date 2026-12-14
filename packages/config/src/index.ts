@@ -359,3 +359,31 @@ export function loadDatabaseRuntimeConfigFromEnvironment(): DatabaseRuntimeConfi
   loadLocalEnvironment(process.env);
   return loadDatabaseRuntimeConfig(process.env);
 }
+
+export interface InboxConfig {
+  mode: 'simulated' | 'meta-test';
+  graphVersion: string;
+  phoneNumberId: string;
+  recipient: string;
+  accessToken: string;
+  appSecret: string;
+  verifyToken: string;
+}
+
+export function loadInboxConfig(environment: EnvironmentSource = process.env): InboxConfig | undefined {
+  const mode = environment.INBOX_MODE;
+  if (!mode) return undefined;
+  if (environment.NODE_ENV === 'production' || !['development','test'].includes(environment.NODE_ENV ?? ''))
+    throw new Error('Inbox pilot requires an explicit test or development environment');
+  if (mode !== 'simulated' && mode !== 'meta-test') throw new Error('Invalid inbox mode');
+  const appSecret = environment.INBOX_APP_SECRET;
+  const verifyToken = environment.INBOX_VERIFY_TOKEN;
+  const phoneNumberId = environment.INBOX_PHONE_ID;
+  const recipient = environment.INBOX_TEST_RECIPIENT;
+  if (!appSecret || !verifyToken || !phoneNumberId || !recipient || !/^\d+$/.test(phoneNumberId) || !/^\d{6,15}$/.test(recipient))
+    throw new Error('Incomplete test inbox configuration');
+  const graphVersion = environment.INBOX_GRAPH_VERSION ?? '';
+  const accessToken = environment.INBOX_ACCESS_TOKEN ?? '';
+  if (mode === 'meta-test' && (!accessToken || !/^v\d+\.\d+$/.test(graphVersion))) throw new Error('Incomplete Meta test configuration');
+  return { mode, appSecret, verifyToken, phoneNumberId, recipient, graphVersion, accessToken };
+}

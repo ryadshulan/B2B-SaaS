@@ -207,6 +207,7 @@ describe('PostgreSQL database foundation', () => {
       { name: '0004_c06_workspace_memberships_rbac', status: 'pending' },
       { name: '0005_c07_teams', status: 'pending' },
       { name: '0006_c08_channels', status: 'pending' },
+      { name: '0007_inbox', status: 'pending' },
     ]);
     await expect(migrateToLatest(runtime, options)).resolves.toMatchObject({
       direction: 'latest',
@@ -217,6 +218,7 @@ describe('PostgreSQL database foundation', () => {
         '0004_c06_workspace_memberships_rbac',
         '0005_c07_teams',
         '0006_c08_channels',
+        '0007_inbox',
       ],
     });
     expect(await getMigrationStatus(runtime, options)).toMatchObject([
@@ -226,12 +228,13 @@ describe('PostgreSQL database foundation', () => {
       { name: '0004_c06_workspace_memberships_rbac', status: 'applied' },
       { name: '0005_c07_teams', status: 'applied' },
       { name: '0006_c08_channels', status: 'applied' },
+      { name: '0007_inbox', status: 'applied' },
     ]);
     await expect(migrateToLatest(runtime, options)).resolves.toMatchObject({ migrations: [] });
 
     await expect(migrateDown(runtime, options)).resolves.toMatchObject({
       direction: 'down',
-      migrations: ['0006_c08_channels'],
+      migrations: ['0007_inbox'],
     });
     expect(await getMigrationStatus(runtime, options)).toStrictEqual([
       expect.objectContaining({ name: '0001_c02_database_baseline', status: 'applied' }),
@@ -239,7 +242,8 @@ describe('PostgreSQL database foundation', () => {
       expect.objectContaining({ name: '0003_c05_organizations_workspaces', status: 'applied' }),
       expect.objectContaining({ name: '0004_c06_workspace_memberships_rbac', status: 'applied' }),
       expect.objectContaining({ name: '0005_c07_teams', status: 'applied' }),
-      { name: '0006_c08_channels', status: 'pending' },
+      { name: '0006_c08_channels', status: 'applied' },
+      { name: '0007_inbox', status: 'pending' },
     ]);
 
     await Promise.all([migrateToLatest(runtime, options), migrateToLatest(runtime, options)]);
@@ -250,6 +254,7 @@ describe('PostgreSQL database foundation', () => {
       { name: '0004_c06_workspace_memberships_rbac', status: 'applied' },
       { name: '0005_c07_teams', status: 'applied' },
       { name: '0006_c08_channels', status: 'applied' },
+      { name: '0007_inbox', status: 'applied' },
     ]);
 
     const metadataTables = await sql<{ table_name: string }>`

@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { ConfigurationError, loadApiConfigFromEnvironment } from '@customer-ops/config';
+import { ConfigurationError, loadApiConfigFromEnvironment, loadInboxConfig } from '@customer-ops/config';
 import {
   createDatabase,
   DatabaseOperationError,
@@ -32,7 +32,7 @@ async function bootstrap(): Promise<void> {
         secureCookies: config.environment === 'production',
       },
     });
-    await application.listen(config.port, '0.0.0.0');
+    await application.listen(config.port, loadInboxConfig() ? '127.0.0.1' : '0.0.0.0');
     logger.info({ event: 'api.started', port: config.port }, 'API is ready to receive traffic');
   } catch (error) {
     if (application !== undefined) {

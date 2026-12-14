@@ -12,6 +12,7 @@ describe('database migration registry', () => {
       '0004_c06_workspace_memberships_rbac',
       '0005_c07_teams',
       '0006_c08_channels',
+      '0007_inbox',
     ]);
     expect(Object.keys(migrations).sort()).toStrictEqual(registeredMigrationNames);
     expect(registeredMigrationNames.every((name) => /^\d{4}_[a-z0-9_]+$/u.test(name))).toBe(true);

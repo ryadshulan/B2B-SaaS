@@ -1,3 +1,5 @@
+import { loadInboxConfig } from '@customer-ops/config';
+import { InboxModule } from './inbox/inbox.module';
 import type { DatabaseRuntime } from '@customer-ops/database';
 import type { StructuredLogger } from '@customer-ops/logger';
 import { Module, type DynamicModule } from '@nestjs/common';
@@ -14,6 +16,7 @@ export class AppModule {
     authConfig: AuthHttpConfig,
     logger: StructuredLogger,
   ): DynamicModule {
+    const inbox = loadInboxConfig();
     return {
       module: AppModule,
       imports: [
@@ -21,6 +24,7 @@ export class AppModule {
         HealthModule,
         TeamsModule.register(authConfig, logger),
         ChannelsModule.register(authConfig, logger),
+        ...(inbox ? [InboxModule.register(inbox, authConfig, logger)] : []),
       ],
     };
   }

@@ -33,6 +33,7 @@ export async function createApiApplication(
     );
   const application = await NestFactory.create(rootModule, {
     logger: new NestLoggerAdapter(options.logger),
+    rawBody: true,
   });
   application.enableShutdownHooks();
   application.setGlobalPrefix('api/v1', {

@@ -563,6 +563,9 @@ describe('PostgreSQL provider-neutral channels foundation', () => {
     const options = { migrationTableSchema: schema };
     try {
       await expect(migrateDown(database, options)).resolves.toMatchObject({
+        migrations: ['0007_inbox'],
+      });
+      await expect(migrateDown(database, options)).resolves.toMatchObject({
         migrations: ['0006_c08_channels'],
       });
       const relations = await sql<{
@@ -600,6 +603,7 @@ describe('PostgreSQL provider-neutral channels foundation', () => {
       { name: '0004_c06_workspace_memberships_rbac', status: 'applied' },
       { name: '0005_c07_teams', status: 'applied' },
       { name: '0006_c08_channels', status: 'applied' },
+      { name: '0007_inbox', status: 'applied' },
     ]);
   });
 });
