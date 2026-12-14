@@ -44,6 +44,24 @@ export default function Home() {
   const [attempt, setAttempt] = useState<{ key: string; body: string; thread: string } | null>(
     null,
   );
+  const [query, setQuery] = useState('');
+  const [descending, setDescending] = useState(false);
+  const digits = (text: string) =>
+    text
+      .normalize('NFKC')
+      .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 1632))
+      .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 1776))
+      .replace(/[\s()+-]/g, '');
+  const visible = rows
+    .filter((r) => digits(r.peer).includes(digits(query)))
+    .sort((a, b) => a.peer.localeCompare(b.peer, 'en', { numeric: true }) * (descending ? -1 : 1));
+  function openThread(id: string) {
+    if (selected === id) return;
+    select(id);
+    setDetail(null);
+    setDraft('');
+    setNotice('');
+  }
   async function workspace() {
     const { data } = await read<{ data: { workspaces: { id: string; name: string }[] } }>(
       '/workspaces',
@@ -150,88 +168,186 @@ export default function Home() {
       </main>
     );
   return (
-    <main>
-      <header>
-        <div>
-          <small>{name}</small>
-          <h1>صندوق الوارد</h1>
+    <main className={'desk ' + (selected ? 'opened' : '')}>
+      <nav className="rail" aria-label="مساحة الموظف">
+        <div title="واتساب سنتر" className="mark" aria-label="واتساب سنتر">
+          <i />
+          <i />
+          <i />
         </div>
-        <span>{connection}</span>
+        <button
+          className="inboxNav"
+          disabled={busy}
+          onClick={() => openThread('')}
+          aria-label="صندوق الوارد"
+        >
+          <span className="chatIcon" aria-hidden="true" />
+          <span>الوارد</span>
+        </button>
+      </nav>
+      <header className="mast">
+        <div className="brand">
+          <b>واتساب سنتر</b>
+          <span className="sep">/</span>
+          <span>{name}</span>
+        </div>
+        <span className="connection">{connection}</span>
       </header>
-      <div className={'panes ' + (selected ? 'opened' : '')}>
-        <aside aria-label="المحادثات">
-          <h2>المحادثات</h2>
-          {rows.length === 0 && <p>لم تصل رسائل بعد.</p>}
-          {rows.map((r) => (
+      <aside className="threads" aria-label="المحادثات">
+        <div className="listHead">
+          <h1>صندوق الوارد</h1>
+          <span className="count">{rows.length.toLocaleString('ar')}</span>
+        </div>
+        <label className="search">
+          <span aria-hidden="true">⌕</span>
+          <input
+            type="search"
+            aria-label="البحث برقم المحادثة"
+            placeholder="ابحث برقم المحادثة"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </label>
+        <div className="sort">
+          <span>المحادثات</span>
+          <label>
+            ترتيب الرقم{' '}
+            <select
+              aria-label="ترتيب الرقم"
+              value={descending ? 'desc' : 'asc'}
+              onChange={(e) => setDescending(e.target.value === 'desc')}
+            >
+              <option value="asc">تصاعدي</option>
+              <option value="desc">تنازلي</option>
+            </select>
+          </label>
+        </div>
+        <div className="entries">
+          {visible.map((r) => (
             <button
               disabled={busy}
-              className={r.id === selected ? 'current' : ''}
               key={r.id}
-              onClick={() => {
-                select(r.id);
-                setDetail(null);
-                setDraft('');
-                setNotice('');
-              }}
+              aria-pressed={selected === r.id}
+              className={'entry ' + (selected === r.id ? 'active' : '')}
+              onClick={() => openThread(r.id)}
             >
+              <span className="avatar" aria-hidden="true">
+                {r.peer.slice(-2)}
+              </span>
               <bdi>{r.peer}</bdi>
+              <span className="chevron" aria-hidden="true">
+                ‹
+              </span>
             </button>
           ))}
-        </aside>
-        <section>
-          {selected ? (
-            <>
-              <button
-                disabled={busy}
-                className="back"
-                onClick={() => {
-                  select('');
-                  setNotice('');
-                }}
-              >
+          {!visible.length && (
+            <p className="hint">
+              {rows.length ? 'لا توجد محادثات تطابق البحث.' : 'لم تصل رسائل بعد.'}
+            </p>
+          )}
+        </div>
+      </aside>
+      <section className="chat" aria-label="المحادثة">
+        {!selected ? (
+          <div className="empty">
+            <span className="chatIcon" />
+            <h2>اختر محادثة</h2>
+            <p>تظهر هنا رسائل المحادثة التي تختارها.</p>
+          </div>
+        ) : (
+          <>
+            <div className="conversationHead">
+              <button type="button" disabled={busy} className="back" onClick={() => openThread('')}>
                 العودة إلى المحادثات
               </button>
-              {detail?.thread.id === selected && (
+              {detail && (
                 <>
-                  <h2>
-                    <bdi>{detail.thread.peer}</bdi>
-                  </h2>
-                  <div className="messages">
-                    {detail.messages.map((m) => (
-                      <article key={m.id} className={m.direction}>
-                        <p dir="auto">{m.body}</p>
-                        <small>
-                          {labels[m.status]} ·{' '}
-                          {new Date(m.happened_at).toLocaleTimeString('ar', {
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          })}
-                        </small>
-                      </article>
-                    ))}
+                  <div className="person">
+                    <span className="avatar">{detail.thread.peer.slice(-2)}</span>
+                    <div>
+                      <small>المحادثة مع</small>
+                      <h2>
+                        <bdi>{detail.thread.peer}</bdi>
+                      </h2>
+                    </div>
                   </div>
-                  <form onSubmit={(event) => void send(event)}>
-                    <label>
-                      الرد النصي
-                      <textarea
-                        value={draft}
-                        onChange={(e) => setDraft(e.target.value)}
-                        maxLength={4096}
-                        disabled={busy || !detail.canReply}
-                      />
-                    </label>
-                    {!detail.canReply && <p>{labels.window_closed}</p>}
-                    <button disabled={busy || !detail.canReply || !draft.trim()}>إرسال الرد</button>
-                  </form>
+                  <details key={selected}>
+                    <summary>تفاصيل المحادثة</summary>
+                    <dl>
+                      <dt>رقم التواصل</dt>
+                      <dd>
+                        <bdi>{detail.thread.peer}</bdi>
+                      </dd>
+                      <dt>مساحة العمل</dt>
+                      <dd>{name}</dd>
+                      <dt>عدد الرسائل</dt>
+                      <dd>{detail.messages.length.toLocaleString('ar')}</dd>
+                    </dl>
+                  </details>
                 </>
               )}
-            </>
-          ) : (
-            <p>اختر محادثة للاطلاع على رسائلها.</p>
-          )}
-        </section>
-      </div>
-      <p role="status">{notice}</p>
+            </div>
+            {detail ? (
+              <>
+                <div className="history">
+                  {detail.messages.map((m, i) => {
+                    const date = new Date(m.happened_at);
+                    const previous = detail.messages[i - 1];
+                    const day =
+                      !previous ||
+                      date.toDateString() !== new Date(previous.happened_at).toDateString();
+                    return (
+                      <div key={m.id} className="line">
+                        {day && (
+                          <div className="day">
+                            <span>
+                              {date.toLocaleDateString('ar', {
+                                day: 'numeric',
+                                month: 'long',
+                                year: 'numeric',
+                              })}
+                            </span>
+                          </div>
+                        )}
+                        <article className={m.direction}>
+                          <p dir="auto">{m.body}</p>
+                          <small className={m.status === 'failed' ? 'failure' : ''}>
+                            {labels[m.status]} ·{' '}
+                            {date.toLocaleTimeString('ar', { hour: '2-digit', minute: '2-digit' })}
+                          </small>
+                        </article>
+                      </div>
+                    );
+                  })}
+                </div>
+                <form className="composer" onSubmit={(e) => void send(e)}>
+                  <label>
+                    الرد النصي
+                    <textarea
+                      placeholder="اكتب ردك هنا…"
+                      value={draft}
+                      onChange={(e) => setDraft(e.target.value)}
+                      maxLength={4096}
+                      disabled={busy || !detail.canReply}
+                    />
+                  </label>
+                  <div className="sendRow">
+                    <span className={detail.canReply ? 'window' : 'failure'}>
+                      {detail.canReply ? 'نافذة الرد مفتوحة' : labels.window_closed}
+                    </span>
+                    <button disabled={busy || !detail.canReply || !draft.trim()}>إرسال الرد</button>
+                  </div>
+                </form>
+              </>
+            ) : (
+              <p className="hint">جارٍ تحميل المحادثة…</p>
+            )}
+          </>
+        )}
+        <p role="status" className={'notice ' + (notice === labels.failed ? 'failure' : '')}>
+          {notice}
+        </p>
+      </section>
     </main>
   );
 }
